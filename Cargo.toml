@@ -19,3 +19,9 @@ kairo-plugin-api = { git = "https://github.com/bongodevs/Kairo", package = "kair
 regex = { version = "1", default-features = false, features = ["std", "perf"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
