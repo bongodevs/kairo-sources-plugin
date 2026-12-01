@@ -47,33 +47,15 @@ fn api_url(endpoint: &str, call: &str, parameters: &[(&str, &str)]) -> String {
     url.push_str(endpoint);
     url.push(if endpoint.contains('?') { '&' } else { '?' });
     url.push_str("__call=");
-    url.push_str(&encode(call));
+    url.push_str(&crate::encode_query(call));
     url.push_str("&_format=json&_marker=0&cc=in");
     for (name, value) in parameters {
         url.push('&');
-        url.push_str(&encode(name));
+        url.push_str(&crate::encode_query(name));
         url.push('=');
-        url.push_str(&encode(value));
+        url.push_str(&crate::encode_query(value));
     }
     url
-}
-
-fn encode(value: &str) -> String {
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-    let mut encoded = String::with_capacity(value.len());
-    for byte in value.bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                encoded.push(char::from(byte));
-            }
-            _ => {
-                encoded.push('%');
-                encoded.push(char::from(HEX[usize::from(byte >> 4)]));
-                encoded.push(char::from(HEX[usize::from(byte & 0x0F)]));
-            }
-        }
-    }
-    encoded
 }
 
 pub(crate) fn decrypt_media_url(encrypted: &str, key: &[u8; 8]) -> Result<String, PluginError> {

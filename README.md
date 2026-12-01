@@ -33,7 +33,19 @@ enabled = true
 secretKey = "your-own-eight-byte-key"
 artistTopTracks = 20
 mirror = true
+
+[plugin.config.gaana]
+enabled = true
+streamKey = "your-16-byte-stream-key"
+streamIv = "your-16-byte-stream-iv"
+streamQuality = "high"
+searchLimit = 10
+playlistLoadLimit = 50
+albumLoadLimit = 50
+artistLoadLimit = 20
 ```
+
+> **Note:** All provider integrations (including Gaana) are unofficial, unsupported, and use-at-your-own-risk. Gaana remains disabled unless `[plugin.config.gaana]` is configured.
 
 The host stages the file under `plugins/.run/` and checks its ELF, PE or Mach-O header before loading.
 A build for another OS is rejected.
