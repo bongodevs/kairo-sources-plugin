@@ -26,7 +26,7 @@ cp kairo-sources-plugin/target/release/libkairo_plugin_sources.so kairo/plugins/
 [[plugin]]
 name = "sources"
 repo = "bongodevs/kairo-sources-plugin"
-tag = "0.0.1-beta"
+tag = "0.0.2-beta"
 
 [plugin.config.jiosaavn]
 enabled = true
