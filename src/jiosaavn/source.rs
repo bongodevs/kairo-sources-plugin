@@ -181,7 +181,7 @@ async fn collection(
         Collection::Playlist => "JioSaavn Playlist",
     };
     let name = model::collection_name(response.title, fallback)?;
-    Ok(LoadResult::Playlist(Playlist { name, selected_track: -1, tracks }))
+    Ok(LoadResult::Playlist(Playlist::new(name, tracks)))
 }
 
 async fn artist(
@@ -198,18 +198,14 @@ async fn artist(
         return Ok(LoadResult::empty());
     }
     let artist = model::collection_name(response.name, "JioSaavn Artist")?;
-    Ok(LoadResult::Playlist(Playlist {
-        name: format!("{artist}'s Top Tracks"),
-        selected_track: -1,
-        tracks,
-    }))
+    Ok(LoadResult::Playlist(Playlist::new(format!("{artist}'s Top Tracks"), tracks)))
 }
 
-async fn recommendations(
+async fn station_recommendations(
     host: &Host,
     config: &Config,
     id: &str,
-) -> Result<LoadResult, PluginError> {
+) -> Result<Vec<Track>, PluginError> {
     let entity = format!(r#"["{id}"]"#);
     let station: Value = api::get(
         host,
@@ -223,26 +219,36 @@ async fn recommendations(
         ],
     )
     .await?;
-    let tracks = if let Some(station) = station.get("stationid").and_then(Value::as_str) {
-        let response: Value = api::get(
-            host,
-            config.endpoint(),
-            "webradio.getSong",
-            &[("api_version", "4"), ("ctx", "android"), ("stationid", station), ("k", "20")],
-        )
-        .await?;
-        model::tracks_from_values(response, true)?
-    } else {
-        artist_recommendations(host, config, id).await?
+    let Some(station) = station.get("stationid").and_then(Value::as_str) else {
+        return Ok(Vec::new());
+    };
+    let response: Value = api::get(
+        host,
+        config.endpoint(),
+        "webradio.getSong",
+        &[("api_version", "4"), ("ctx", "android"), ("stationid", station), ("k", "20")],
+    )
+    .await?;
+    model::tracks_from_values(response, true)
+}
+
+async fn recommendations(
+    host: &Host,
+    config: &Config,
+    id: &str,
+) -> Result<LoadResult, PluginError> {
+    let tracks = match station_recommendations(host, config, id).await {
+        Ok(tracks) if !tracks.is_empty() => tracks,
+        Ok(_) => artist_recommendations(host, config, id).await?,
+        Err(error) => {
+            host.debug(&format!("jiosaavn station recommendations failed: {error}"));
+            artist_recommendations(host, config, id).await?
+        }
     };
     if tracks.is_empty() {
         return Ok(LoadResult::empty());
     }
-    Ok(LoadResult::Playlist(Playlist {
-        name: String::from("JioSaavn Recommendations"),
-        selected_track: -1,
-        tracks,
-    }))
+    Ok(LoadResult::Playlist(Playlist::new("JioSaavn Recommendations", tracks)))
 }
 
 async fn artist_recommendations(
