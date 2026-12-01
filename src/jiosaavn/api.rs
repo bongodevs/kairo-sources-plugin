@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::fmt::Write as _;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -47,8 +46,9 @@ fn api_url(endpoint: &str, call: &str, parameters: &[(&str, &str)]) -> String {
     let mut url = String::with_capacity(endpoint.len() + 64);
     url.push_str(endpoint);
     url.push(if endpoint.contains('?') { '&' } else { '?' });
-    write!(url, "__call={}&_format=json&_marker=0&cc=in", encode(call))
-        .expect("writing to a String cannot fail");
+    url.push_str("__call=");
+    url.push_str(&encode(call));
+    url.push_str("&_format=json&_marker=0&cc=in");
     for (name, value) in parameters {
         url.push('&');
         url.push_str(&encode(name));
@@ -59,6 +59,7 @@ fn api_url(endpoint: &str, call: &str, parameters: &[(&str, &str)]) -> String {
 }
 
 fn encode(value: &str) -> String {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
     let mut encoded = String::with_capacity(value.len());
     for byte in value.bytes() {
         match byte {
@@ -66,7 +67,9 @@ fn encode(value: &str) -> String {
                 encoded.push(char::from(byte));
             }
             _ => {
-                write!(encoded, "%{byte:02X}").expect("writing to a String cannot fail");
+                encoded.push('%');
+                encoded.push(char::from(HEX[usize::from(byte >> 4)]));
+                encoded.push(char::from(HEX[usize::from(byte & 0x0F)]));
             }
         }
     }
